@@ -133,14 +133,14 @@ class MainWindow(QMainWindow):
         self._loading = False
         self._dirty = False
         self._page_names = [
+            "Inicio",
+            "Productos",
             "Invoicing",
             "Dashboard",
             "Customers",
             "Vendors",
             "Reporting",
             "Configuration",
-            "Inicio",
-            "Productos",
 ##            "Proveedores",
         ]
         self.inventory_database = InventoryDatabase()
@@ -525,20 +525,20 @@ class MainWindow(QMainWindow):
         layout.addWidget(top_bar)
 
         self.pages = QStackedWidget()
+        self._build_inicio_page()
+        self._build_productos_page()
         self._build_invoice_page()
         self._build_dashboard_page()
         self._build_customers_page()
         self._build_vendors_page()
         self._build_reporting_page()
         self._build_configuration_page()
-        self._build_inicio_page()
-        self._build_productos_page()
 ##        self._build_proveedores_page()
         layout.addWidget(self.pages, 1)
 
         self.setCentralWidget(root)
         self.statusBar().showMessage("Ready")
-        self._select_page("Invoicing")
+        self._select_page("Inicio")
 
     def _build_invoice_page(self) -> None:
         page = QWidget()
@@ -1031,15 +1031,15 @@ class MainWindow(QMainWindow):
         return table
 
     def _select_page(self, name: str) -> None:
-        if name != "Invoicing" and self.pages.currentIndex() == 0:
+        if name != self._page_names[0] and self.pages.currentIndex() == 0:
             if not self._confirm_pending_changes():
-                self._nav_buttons["Invoicing"].setChecked(True)
+                self._nav_buttons[self._page_names[0]].setChecked(True)
                 return
         index = self._page_names.index(name)
         self.pages.setCurrentIndex(index)
         for page_name, button in self._nav_buttons.items():
             button.setChecked(page_name == name)
-        if name != "Invoicing":
+        if name != self._page_names[0]:
             self._refresh_pages()
 
     def _select_invoice_tab(self, index: int) -> None:
@@ -1059,7 +1059,7 @@ class MainWindow(QMainWindow):
             self.productos.refresh_suppliers()
             self.productos.refresh_table(self.productos.current_id)
         if hasattr(self, "proveedores"):
-            self.proveedores.refresh_table(self.proveedores.current_id)
+            self.proveedores.refresh_table(self.proveedores.current_id) ## aqui, pendiente de eliminacion
 
     def _refresh_vendors(self, *_args: object) -> None:
         vendors = self.database.list_vendors()
