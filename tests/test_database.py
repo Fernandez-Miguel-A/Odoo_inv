@@ -161,6 +161,15 @@ class InvoiceDatabaseTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.database.save_vendor(Vendor(id=999, name="Missing Vendor"))
 
+    def test_vendor_can_be_deleted_and_missing_vendor_is_reported(self) -> None:
+        vendor = self.database.save_vendor(Vendor(name="Northwind Supplies"))
+
+        self.database.delete_vendor(vendor.id)
+
+        self.assertEqual(self.database.list_vendors(), [])
+        with self.assertRaises(KeyError):
+            self.database.delete_vendor(vendor.id)
+
 
 if __name__ == "__main__":
     unittest.main()

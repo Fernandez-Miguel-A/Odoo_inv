@@ -141,7 +141,7 @@ class MainWindow(QMainWindow):
             "Configuration",
             "Inicio",
             "Productos",
-            "Proveedores",
+##            "Proveedores",
         ]
         self.inventory_database = InventoryDatabase()
         self.setWindowTitle("Odoo Inv | Invoicing")
@@ -434,40 +434,40 @@ class MainWindow(QMainWindow):
                 padding: 0 5px;
                 color: #52616d;
             }
-            QWidget#inventoryProveedores QLabel#pageTitle {
+            QWidget#inventoryVendors QLabel#pageTitle {
                 font-size: 24px;
                 font-weight: 700;
                 color: #263648;
             }
-            QWidget#inventoryProveedores QPushButton[kind="primary"] {
+            QWidget#inventoryVendors QPushButton[kind="primary"] {
                 color: #ffffff;
                 background: #765268;
                 border: 1px solid #765268;
             }
-            QWidget#inventoryProveedores QPushButton[kind="primary"]:hover {
+            QWidget#inventoryVendors QPushButton[kind="primary"]:hover {
                 background: #644357;
             }
-            QWidget#inventoryProveedores QPushButton[kind="danger"] {
+            QWidget#inventoryVendors QPushButton[kind="danger"] {
                 color: #a94646;
             }
-            QWidget#inventoryProveedores QPushButton[kind="danger"]:hover {
+            QWidget#inventoryVendors QPushButton[kind="danger"]:hover {
                 background: #fff1f0;
                 border: 1px solid #e8b7b2;
             }
-            QWidget#inventoryProveedores QLineEdit,
-            QWidget#inventoryProveedores QTextEdit {
+            QWidget#inventoryVendors QLineEdit,
+            QWidget#inventoryVendors QTextEdit {
                 background: #ffffff;
                 border: 1px solid #dce3e6;
                 border-radius: 5px;
                 selection-background-color: #168a75;
                 padding: 3px 9px;
             }
-            QWidget#inventoryProveedores QLineEdit:focus,
-            QWidget#inventoryProveedores QTextEdit:focus {
+            QWidget#inventoryVendors QLineEdit:focus,
+            QWidget#inventoryVendors QTextEdit:focus {
                 border: 1px solid #168a75;
             }
-            QWidget#inventoryProveedores QTableWidget,
-            QWidget#inventoryProveedores QListWidget {
+            QWidget#inventoryVendors QTableWidget,
+            QWidget#inventoryVendors QListWidget {
                 background: #ffffff;
                 alternate-background-color: #f8fafb;
                 border: 1px solid #e2e8eb;
@@ -475,7 +475,7 @@ class MainWindow(QMainWindow):
                 padding: 4px;
                 outline: 0;
             }
-            QWidget#inventoryProveedores QHeaderView::section {
+            QWidget#inventoryVendors QHeaderView::section {
                 background: #f3f6f7;
                 color: #60707c;
                 border: none;
@@ -483,12 +483,12 @@ class MainWindow(QMainWindow):
                 padding: 9px 7px;
                 font-weight: 600;
             }
-            QWidget#inventoryProveedores QTableWidget::item {
+            QWidget#inventoryVendors QTableWidget::item {
                 padding: 6px;
                 border: none;
             }
-            QWidget#inventoryProveedores QTableWidget::item:selected,
-            QWidget#inventoryProveedores QListWidget::item:selected {
+            QWidget#inventoryVendors QTableWidget::item:selected,
+            QWidget#inventoryVendors QListWidget::item:selected {
                 color: #1d574d;
                 background: #e3f2ee;
             }
@@ -533,7 +533,7 @@ class MainWindow(QMainWindow):
         self._build_configuration_page()
         self._build_inicio_page()
         self._build_productos_page()
-        self._build_proveedores_page()
+##        self._build_proveedores_page()
         layout.addWidget(self.pages, 1)
 
         self.setCentralWidget(root)
@@ -877,6 +877,13 @@ class MainWindow(QMainWindow):
         self.archive_vendor_button.clicked.connect(self._toggle_vendor_archive)
         self.archive_vendor_button.setEnabled(False)
         actions.addWidget(self.archive_vendor_button)
+        self.eliminar_vendor_button = QPushButton("Eliminar")
+        self.eliminar_vendor_button.clicked.connect(self._delete_selected_vendor)
+        self.eliminar_vendor_button.setEnabled(False)
+        self.eliminar_vendor_button.setProperty("kind", "danger")
+        self.eliminar_vendor_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        actions.addWidget(self.eliminar_vendor_button)
+
         actions.addStretch(1)
         self.vendors_result_label = QLabel("")
         self.vendors_result_label.setObjectName("muted")
@@ -894,6 +901,9 @@ class MainWindow(QMainWindow):
                 "Currency",
                 "Status",
             ]
+        )
+        self.vendors_table.setSelectionMode(
+            QAbstractItemView.SelectionMode.SingleSelection
         )
         self.vendors_table.setColumnWidth(0, 180)
         self.vendors_table.setColumnWidth(1, 150)
@@ -920,6 +930,8 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.vendors_empty_label)
         self.vendors_empty_label.hide()
         self._vendors_by_id: dict[int, Vendor] = {}
+
+        page.setObjectName("inventoryVendors")
         self.pages.addWidget(page)
 
     def _build_reporting_page(self) -> None:
@@ -976,13 +988,7 @@ class MainWindow(QMainWindow):
         self.pages.addWidget(self.productos)
 
     def _build_proveedores_page(self) -> None:
-        self.proveedores = SupplierPage(
-            self.inventory_database,
-            self._refresh_inventory_supplier_data,
-            self._notify_inventory,
-        )
-        self.proveedores.setObjectName("inventoryProveedores")
-        self.pages.addWidget(self.proveedores)
+        pass
 
     def _refresh_inventory_supplier_data(self) -> None:
         selected_id = self.productos.supplier_combo.currentData()
@@ -1153,6 +1159,7 @@ class MainWindow(QMainWindow):
         vendor = self._selected_vendor()
         self.edit_vendor_button.setEnabled(vendor is not None)
         self.archive_vendor_button.setEnabled(vendor is not None)
+        self.eliminar_vendor_button.setEnabled(vendor is not None)
         self.archive_vendor_button.setText(
             "Archive" if vendor is not None and vendor.is_active else "Restore"
         )
@@ -1264,6 +1271,26 @@ class MainWindow(QMainWindow):
             return
         self._refresh_vendors()
         self.statusBar().showMessage(f"{vendor.name} {action}.", 4000)
+
+    def _delete_selected_vendor(self) -> None:
+        vendor = self._selected_vendor()
+        if vendor is None or vendor.id is None:
+            return
+        answer = QMessageBox.question(
+            self,
+            "Eliminar proveedor",
+            f"¿Eliminar permanentemente a {vendor.name}?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self.database.delete_vendor(vendor.id)
+        except (sqlite3.Error, KeyError) as error:
+            QMessageBox.critical(self, "No se pudo eliminar el proveedor", str(error))
+            return
+        self._refresh_vendors()
+        self.statusBar().showMessage(f"{vendor.name} eliminado.", 4000)
 
     def _refresh_dashboard(self, invoices: list[Invoice]) -> None:
         while self.dashboard_layout.count() > 2:

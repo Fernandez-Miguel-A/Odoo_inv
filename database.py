@@ -500,6 +500,14 @@ class InvoiceDatabase:
             if cursor.rowcount != 1:
                 raise KeyError(f"Vendor {vendor_id} does not exist")
 
+    def delete_vendor(self, vendor_id: int) -> None:
+        with self._connection() as connection:
+            cursor = connection.execute(
+                "DELETE FROM vendors WHERE id = ?", (vendor_id,)
+            )
+            if cursor.rowcount != 1:
+                raise KeyError(f"Vendor {vendor_id} does not exist")
+
     @staticmethod
     def _vendor_from_row(row: sqlite3.Row) -> Vendor:
         return Vendor(
