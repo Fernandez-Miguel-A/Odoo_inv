@@ -50,7 +50,7 @@ else:
 
 from main_definitions import *
 from database_v1 import Database as InventoryDatabase
-from pages import DashboardPage, ProductPage, SupplierPage
+from pages import DashboardPage, ProductPage
 
 
 class InvoiceStatusIndicator(QWidget):
@@ -135,16 +135,16 @@ class MainWindow(QMainWindow):
         self._page_names = [
             "Inicio",
             "Productos",
-            "Invoicing",
+            "Facturación",
             "Dashboard",
             "Customers",
-            "Vendors",
-            "Reporting",
-            "Configuration",
+            "Proveedor",
+            "Reportes",
+            "Configuracion",
 ##            "Proveedores",
         ]
         self.inventory_database = InventoryDatabase()
-        self.setWindowTitle("Odoo Inv | Invoicing")
+        self.setWindowTitle("App Facturación")
         self.resize(1240, 850)
         self.setMinimumSize(980, 680)
         self.setStyleSheet(self._style_sheet())
@@ -201,6 +201,19 @@ class MainWindow(QMainWindow):
             }
             QPushButton:hover { background: #e7eaee; }
             QPushButton:disabled { color: #a7adb7; background: #f4f5f7; }
+
+
+            QPushButton#actionSaveButton {
+                border: 1px solid #dfe3e8;
+                border-radius: 4px;
+                padding: 3px 10px;
+                font-size: 12px;
+                font-weight: 500;
+            }
+            QPushButton#actionSaveButton:hover { 
+                background: #b6f2bf;
+            }
+
             QPushButton#actionButton {
                 color: #343943;
                 background: #e9ebee;
@@ -234,7 +247,7 @@ class MainWindow(QMainWindow):
                 background: transparent;
                 border: none;
                 padding: 9px 10px;
-                min-width: 60px
+                min-width: 70px
             }
             QPushButton#navButton:checked {
                 color: #714b67;
@@ -517,9 +530,9 @@ class MainWindow(QMainWindow):
         top_bar.setObjectName("topBar")
         top_layout = QHBoxLayout(top_bar)
         top_layout.setContentsMargins(24, 8, 24, 8)
-        mark = QLabel("S")
+        mark = QLabel("App")
         mark.setObjectName("appMark")
-        name = QLabel("Invoicing")
+        name = QLabel("Facturación")
         name.setObjectName("appName")
         top_layout.addWidget(mark)
         top_layout.addWidget(name)
@@ -563,7 +576,7 @@ class MainWindow(QMainWindow):
         self.new_button = QPushButton("New")
         self.new_button.clicked.connect(self._new_invoice)
         heading.addWidget(self.new_button)
-        self.breadcrumb = QLabel("Invoices")
+        self.breadcrumb = QLabel("Factura N°")
         self.breadcrumb.setObjectName("linkButton")
         heading.addWidget(self.breadcrumb)
         heading.addWidget(QLabel("/"))
@@ -617,7 +630,7 @@ class MainWindow(QMainWindow):
         self.reset_button.clicked.connect(self._reset_to_draft)
         action_row.addWidget(self.reset_button)
         self.save_button = QPushButton("Save")
-        self.save_button.setObjectName("actionButton")
+        self.save_button.setObjectName("actionSaveButton")
         self.save_button.clicked.connect(self._save_current)
         action_row.addWidget(self.save_button)
         self.eliminar_button = QPushButton("Eliminar")
@@ -714,9 +727,9 @@ class MainWindow(QMainWindow):
 
         self.tabs = QStackedWidget()
         self.tab_bar = QHBoxLayout()
-        self.lines_tab_button = QPushButton("Invoice Lines")
+        self.lines_tab_button = QPushButton("Info Factura")
         self.lines_tab_button.clicked.connect(lambda: self._select_invoice_tab(0))
-        self.info_tab_button = QPushButton("Other Info")
+        self.info_tab_button = QPushButton("mas info")
         self.info_tab_button.clicked.connect(lambda: self._select_invoice_tab(1))
         self.tab_bar.addWidget(self.lines_tab_button)
         self.tab_bar.addWidget(self.info_tab_button)
