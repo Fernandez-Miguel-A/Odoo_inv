@@ -313,6 +313,17 @@ class InvoiceDatabase:
             if cursor.rowcount != 1:
                 raise ValueError("Only posted, unpaid invoices can be reset to draft.")
 
+    def delete_invoice(self, invoice_id: int) -> None:
+        with self._connection() as connection:
+            row = connection.execute(
+                "SELECT status FROM invoices WHERE id = ?", (invoice_id,)
+            ).fetchone()
+            if row is None:
+                raise KeyError(f"Invoice {invoice_id} does not exist")
+            if row["status"] != "Draft":
+                raise ValueError("Only draft invoices can be deleted.")
+            connection.execute("DELETE FROM invoices WHERE id = ?", (invoice_id,))
+
     def record_payment(
         self,
         invoice_id: int,

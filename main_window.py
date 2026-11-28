@@ -234,6 +234,7 @@ class MainWindow(QMainWindow):
                 background: transparent;
                 border: none;
                 padding: 9px 10px;
+                min-width: 60px
             }
             QPushButton#navButton:checked {
                 color: #714b67;
@@ -434,6 +435,18 @@ class MainWindow(QMainWindow):
                 padding: 0 5px;
                 color: #52616d;
             }
+
+            QWidget QPushButton#btn_elim[kind="danger"]:disabled{
+                color: #a7adb7;  /* gris para boton deshabilitado */
+            }
+            QWidget QPushButton#btn_elim[kind="danger"]:enabled {
+                color: #a94646;  /* rojo para boton habilitado */
+            }
+            QWidget QPushButton#btn_elim[kind="danger"]:hover {
+                background: #fff1f0;
+                border: 1px solid #e8b7b2;
+            }
+
             QWidget#inventoryVendors QLabel#pageTitle {
                 font-size: 24px;
                 font-weight: 700;
@@ -607,6 +620,12 @@ class MainWindow(QMainWindow):
         self.save_button.setObjectName("actionButton")
         self.save_button.clicked.connect(self._save_current)
         action_row.addWidget(self.save_button)
+        self.eliminar_button = QPushButton("Eliminar")
+        self.eliminar_button.setObjectName("btn_elim")
+        self.eliminar_button.setProperty("kind", "danger")
+        self.eliminar_button.clicked.connect(self._elim_invoice)
+        self.eliminar_button.setEnabled(False)
+        action_row.addWidget(self.eliminar_button)
         action_row.addStretch(1)
         self.status_badge = InvoiceStatusIndicator()
         action_row.addWidget(self.status_badge)
@@ -1632,6 +1651,7 @@ class MainWindow(QMainWindow):
         )
         self.reset_button.setEnabled(status == "Posted")
         self.save_button.setEnabled(status == "Draft")
+        self.eliminar_button.setEnabled(status == "Draft") ## aqui. Necesita revision
         self._set_invoice_editable(status == "Draft")
 
     def _update_record_navigation(self) -> None:
@@ -1711,6 +1731,49 @@ class MainWindow(QMainWindow):
             )
         )
         self._select_page("Invoicing")
+
+    def _elim_invoice(self) -> None:
+        invoice = self.current_invoice
+        if invoice.status != "Draft":
+            return
+        if invoice.id is None:
+            title = "Descartar factura nueva"
+            message = "¿Descartar la factura nueva que todavía no se guardó?"
+        else:
+            title = "Eliminar factura"
+            message = (
+                f"¿Eliminar permanentemente la factura {invoice.number}? "
+                "Esta acción no se puede deshacer."
+            )
+        answer = QMessageBox.question(
+            self,
+            title,
+            message,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+
+        if invoice.id is not None:
+            try:
+                self.database.delete_invoice(invoice.id)
+            except (ValueError, sqlite3.Error, KeyError) as error:
+                QMessageBox.critical(self, "No se pudo eliminar la factura", str(error))
+                return
+
+        self._dirty = False
+        invoices = self.database.list_invoices()
+        if invoices:
+            self._show_invoice(invoices[0])
+        else:
+            self._new_invoice()
+        self._refresh_pages()
+        self.statusBar().showMessage(
+            f"Factura {invoice.number} eliminada."
+            if invoice.id is not None
+            else "Factura nueva descartada.",
+            4000,
+        )
 
     def _move_invoice(self, offset: int) -> None:
         if not self._confirm_pending_changes():

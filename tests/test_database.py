@@ -110,6 +110,24 @@ class InvoiceDatabaseTests(unittest.TestCase):
 
         self.assertEqual(self.database.get_invoice(invoice.id).status, "Draft")
 
+    def test_draft_invoice_can_be_deleted_but_posted_invoice_cannot(self) -> None:
+        draft = Invoice(
+            customer="Example Customer",
+            invoice_date="2026-01-15",
+            due_date="2026-02-14",
+        )
+        self.database.save_invoice(draft)
+
+        self.database.delete_invoice(draft.id)
+
+        with self.assertRaises(KeyError):
+            self.database.get_invoice(draft.id)
+        posted = self.database.list_invoices()[0]
+        with self.assertRaises(ValueError):
+            self.database.delete_invoice(posted.id)
+        with self.assertRaises(KeyError):
+            self.database.delete_invoice(999)
+
     def test_vendor_details_round_trip_and_archive_filter(self) -> None:
         vendor = Vendor(
             name="Northwind Supplies",
