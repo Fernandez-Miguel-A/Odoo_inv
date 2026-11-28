@@ -718,7 +718,7 @@ class MainWindow(QMainWindow):
     def _date_edit() -> QDateEdit:
         editor = QDateEdit()
         editor.setCalendarPopup(True)
-        editor.setDisplayFormat("MM/dd/yyyy")
+        editor.setDisplayFormat("d/M/yyyy")
         return editor
 
     def _build_lines_tab(self) -> QWidget:
@@ -1691,6 +1691,7 @@ class MainWindow(QMainWindow):
         self._show_invoice(invoice)
         self._refresh_pages()
         self.statusBar().showMessage(f"{invoice.number} saved.", 4000)
+        self.save_button.setEnabled(False) ## aqui
         return True
 
     def _new_invoice(self) -> None:
@@ -1754,7 +1755,7 @@ class MainWindow(QMainWindow):
             return False
         if self.current_invoice.status == "Draft":
             try:
-                self.database.post_invoice(self.current_invoice.id)
+                self.database.post_invoice(self.current_invoice.id) # Modifico el 'status'
             except (ValueError, sqlite3.Error) as error:
                 QMessageBox.critical(self, "Could not post invoice", str(error))
                 return False
