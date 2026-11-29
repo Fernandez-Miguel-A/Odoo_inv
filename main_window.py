@@ -1691,7 +1691,7 @@ class MainWindow(QMainWindow):
     def _confirm_pending_changes(self) -> list:
         if not self._dirty:
             print("\n\n _confirm_pending_changes::self._dirty:", self._dirty)
-            return [True, QDialogButtonBox.StandardButton.Discard]
+            return [True, QDialogButtonBox.StandardButton.Discard.value]
         choice = QMessageBox.question(self, "Unsaved changes",
             "Save changes to this invoice before leaving?",
             QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
@@ -1792,7 +1792,7 @@ class MainWindow(QMainWindow):
         print("\n\n\n _move_invoice::state", p_chng)
         if not p_chng[0]:
             if p_chng[1] == QDialogButtonBox.StandardButton.Cancel.value:
-                QMessageBox.critical(self, "_move_invoice", f"Fallo al mover el invoice ::{p_chng[0]}, {p_chng[1]}")
+                ## QMessageBox.critical(self, "_move_invoice", f"Fallo al mover el invoice ::{p_chng[0]}, {p_chng[1]}")
                 return
             else:
                 pass ## QDialogButtonBox.StandardButton.Save
