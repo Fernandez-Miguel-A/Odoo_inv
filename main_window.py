@@ -1356,6 +1356,10 @@ class MainWindow(QMainWindow):
 
         posted = [invoice for invoice in invoices if invoice.status != "Draft"]
         total_outstanding = sum(invoice.amount_due for invoice in posted)
+        selected_currency = default_Currency
+        if hasattr(self, "dashboard_currency_combo"):
+            selected_currency = self.dashboard_currency_combo.currentText()
+        self._dashboard_outstanding = total_outstanding
         cards = QHBoxLayout()
         cards.addWidget(self._stat_card("Invoices", str(len(invoices))))
         
@@ -1377,13 +1381,39 @@ class MainWindow(QMainWindow):
         ## "Posted", str(sum(invoice.status in ("Posted", "Paid") for invoice in invoices))
         print(f"_refresh_dashboard:: {len(invoices)}\n\n")
         
-        currency = invoices[0].currency if invoices else default_Currency
-        cards.addWidget(
-            self._stat_card("Outstanding", money(total_outstanding, currency))
+        outstanding_card = QFrame()
+        outstanding_card.setObjectName("pageCard")
+        outstanding_layout = QVBoxLayout(outstanding_card)
+        outstanding_caption = QLabel("Outstanding")
+        outstanding_caption.setObjectName("muted")
+        self._dashboard_outstanding_label = QLabel(
+            money(total_outstanding, selected_currency)
         )
+        self._dashboard_outstanding_label.setObjectName("statValue")
+        outstanding_layout.addWidget(outstanding_caption)
+        outstanding_layout.addWidget(self._dashboard_outstanding_label)
+        cards.addWidget(outstanding_card)
         card_holder = QWidget()
         card_holder.setLayout(cards)
         self.dashboard_layout.addWidget(card_holder)
+
+##
+        self.dashboard_currency_combo = QComboBox()
+        self.dashboard_currency_combo.addItems(list(CURRENCY_SYMBOLS))
+        self.dashboard_currency_combo.setCurrentText(selected_currency)
+        self.dashboard_currency_combo.setFixedWidth(75)
+        self.dashboard_currency_combo.currentTextChanged.connect(self._update_currency)
+        ##currency.currentText()
+        ## currency_combo.setObjectName("sectionTitle")
+        currency_selector = QHBoxLayout()
+        label = QLabel("Actual_currency: ")
+        label.setObjectName("sectionTitle")
+        currency_selector.addWidget(label)
+        currency_selector.addWidget(self.dashboard_currency_combo)
+        currency_selector.addStretch(1)
+        self.dashboard_layout.addLayout(currency_selector)
+##
+
         recent_label = QLabel("Recent Invoices")
         recent_label.setObjectName("sectionTitle")
         self.dashboard_layout.addWidget(recent_label)
@@ -1396,6 +1426,11 @@ class MainWindow(QMainWindow):
             self._set_cell(table, row, 3, invoice.status)
             self._set_cell(table, row, 4, money(invoice.total, invoice.currency))
         self.dashboard_layout.addWidget(table, 1)
+
+    def _update_currency(self, currency: str) -> None:
+        self._dashboard_outstanding_label.setText(
+            money(self._dashboard_outstanding, currency)
+        )
 
     @staticmethod
     def _stat_card(label: str, value: str) -> QFrame:
