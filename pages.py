@@ -130,7 +130,7 @@ class DashboardPage(QWidget):
             card_layout.addWidget(detail)
             self.cards_layout.addWidget(card, 0, column)
 
-        products = self.database.list_products(low_stock=True)
+        products = self.database.list_products(low_stock=True, CI_AI=True)
         self.low_table.setRowCount(len(products))
         for row_index, product in enumerate(products):
             self.low_table.setItem(row_index, 0, QTableWidgetItem(product["reference"]))
@@ -224,7 +224,7 @@ class ProductPage(QWidget):
         self.replenish_button.clicked.connect(self.replenish)
         self.export_button.clicked.connect(self.export_csv)
         self.search_input.textChanged.connect(self.refresh_table)
-        self.low_stock_checkbox.toggled.connect(self.refresh_table)
+        self.low_stock_checkbox.toggled.connect(self.refresh_table_with_low_stock)
         self.table.itemSelectionChanged.connect(self._selection_changed)
 
         self.refresh_suppliers()
@@ -317,9 +317,12 @@ class ProductPage(QWidget):
         index = self.supplier_combo.findData(selected_id)
         self.supplier_combo.setCurrentIndex(index if index >= 0 else 0)
 
-    def refresh_table(self, select_id: int | None = None) -> None:
+    def refresh_table_with_low_stock(self, select_id: int | None = None) -> None:
+        self.refresh_table(select_id, showInformation= False)
+
+    def refresh_table(self, select_id: int | None = None, showInformation=True) -> None:
         products = self.database.list_products(
-            self.search_input.text(), self.low_stock_checkbox.isChecked()
+            self.search_input.text(), self.low_stock_checkbox.isChecked(), CI_AI=True
         )
         self._loading = True
         self.table.setRowCount(len(products))
@@ -348,7 +351,13 @@ class ProductPage(QWidget):
                 if isinstance(product_id, int):
                     self.load_product(product_id)
         elif not products:
-            self.new_product()
+            if showInformation:
+                QMessageBox.information(self,
+                    "Info Producto",
+                    f"No existe ningun Producto: '{self.search_input.text()}'\n ¡Pulsa en el Boton 'Nuevo' para agregar el objeto!",
+                    QMessageBox.StandardButton.Ok
+                )
+                ## self.new_product() ## aqui
 
     def _selection_changed(self) -> None:
         if self._loading:
@@ -545,8 +554,8 @@ class ProductPage(QWidget):
             return
         try:
             products = self.database.list_products(
-                self.search_input.text(), self.low_stock_checkbox.isChecked()
-            )
+                self.search_input.text(),
+                self.low_stock_checkbox.isChecked(), CI_AI=True)
             with open(path, "w", newline="", encoding="utf-8-sig") as file:
                 writer = csv.writer(file, delimiter=";")
                 writer.writerow(

@@ -1,6 +1,7 @@
 import csv
 import sqlite3
 import sys
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,14 @@ def inserted_id(cursor: sqlite3.Cursor) -> int:
     if row_id is None:
         raise sqlite3.DatabaseError("SQLite no devolvió el identificador de la fila creada.")
     return row_id
+
+
+def quitar_acentos(palabra: str) -> str:
+    normalizada = unicodedata.normalize("NFD", palabra)
+    sin_acentos = "".join(
+        c for c in normalizada if unicodedata.category(c) != "Mn"
+    )
+    return unicodedata.normalize("NFC", sin_acentos)
 
 
 class Database:
@@ -125,15 +134,31 @@ class Database:
             (product_id, message),
         )
 
-    def list_products(self, search: str = "", low_stock: bool = False) -> list[sqlite3.Row]:
+    def list_products(self, search: str = "", low_stock: bool = False, CI_AI=False) -> list[sqlite3.Row]:
         conditions: list[str] = []
         params: list[Any] = []
+        search = quitar_acentos(search) if CI_AI else search
         if search.strip():
             like = f"%{search.strip()}%"
             conditions.append(
-                "(p.name LIKE ? OR p.reference LIKE ? OR p.barcode LIKE ? OR p.category LIKE ?)"
+                """
+                (
+                    p.name LIKE ?
+                    OR p.reference LIKE ?
+                    OR p.product_type LIKE ?
+                    OR p.category LIKE ?
+                    OR CAST(p.sale_price AS TEXT) LIKE ?
+                    OR CAST(p.sales_tax AS TEXT) LIKE ?
+                    OR CAST(p.cost AS TEXT) LIKE ?
+                    OR CAST(p.purchase_tax AS TEXT) LIKE ?
+                    OR p.barcode LIKE ?
+                    OR s.name LIKE ?
+                    OR CAST(p.stock AS TEXT) LIKE ?
+                    OR CAST(p.min_stock AS TEXT) LIKE ?
+                )
+                """
             )
-            params.extend([like, like, like, like])
+            params.extend([like] * 12)
         if low_stock:
             conditions.append("p.stock <= p.min_stock")
         where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
