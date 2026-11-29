@@ -1946,13 +1946,34 @@ class MainWindow(QMainWindow):
         dialog.setWindowTitle("Register Payment")
         form = QFormLayout(dialog)
         amount = QDoubleSpinBox()
-        amount.setRange(0.01, max(self.current_invoice.amount_due, 0.01))
         amount.setDecimals(2)
-        amount.setValue(self.current_invoice.amount_due)
+        currency = QComboBox()
+        currency.addItems(list(CURRENCY_SYMBOLS))
+        currency.setCurrentText(self.current_invoice.currency)
+        selected_currency = currency.currentText()
+        symbol, factor = CURRENCY_SYMBOLS[selected_currency]
+        amount_due = self.current_invoice.amount_due
+        amount.setPrefix(f"{symbol} ")
+        amount.setRange(0.01, max(amount_due * factor, 0.01))
+        amount.setValue(amount_due * factor)
+
+        def update_amount_currency(new_currency: str) -> None:
+            nonlocal selected_currency
+            old_factor = CURRENCY_SYMBOLS[selected_currency][1]
+            new_symbol, new_factor = CURRENCY_SYMBOLS[new_currency]
+            base_amount = amount.value() / old_factor
+            maximum = amount_due * new_factor
+            amount.setRange(0.01, max(maximum, 0.01))
+            amount.setPrefix(f"{new_symbol} ")
+            amount.setValue(min(base_amount * new_factor, maximum))
+            selected_currency = new_currency
+
+        currency.currentTextChanged.connect(update_amount_currency)
         method = QComboBox()
         method.addItems(["Bank", "Cash", "Card"])
         reference = QLineEdit()
         form.addRow("Amount", amount)
+        form.addRow("Currency", currency)
         form.addRow("Payment Method", method)
         form.addRow("Reference", reference)
         buttons = QDialogButtonBox(
@@ -1965,8 +1986,15 @@ class MainWindow(QMainWindow):
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
         try:
+            payment_amount = round(
+                amount.value() / CURRENCY_SYMBOLS[currency.currentText()][1],
+                2,
+            )
             self.database.record_payment(
-                self.current_invoice.id, amount.value(), method.currentText(), reference.text()
+                self.current_invoice.id,
+                payment_amount,
+                method.currentText(),
+                reference.text(),
             )
         except (ValueError, sqlite3.Error) as error:
             QMessageBox.critical(self, "Could not record payment", str(error))
