@@ -1064,7 +1064,7 @@ class MainWindow(QMainWindow):
 
     def _select_page(self, name: str) -> None:
         if name != self._page_names[0] and self.pages.currentIndex() == 0:
-            if not self._confirm_pending_changes():
+            if not self._confirm_pending_changes()[0]:
                 self._nav_buttons[self._page_names[0]].setChecked(True)
                 return
         index = self._page_names.index(name)
@@ -1689,20 +1689,20 @@ class MainWindow(QMainWindow):
             self.next_button.setEnabled(False)
             ## print("::_update_record_navigation::")
 
-    def _confirm_pending_changes(self) -> bool:
+    def _confirm_pending_changes(self) -> list:
         if not self._dirty:
-            return True
-        choice = QMessageBox(self)
-        choice.setWindowTitle("Unsaved changes")
-        choice.setText("Save changes to this invoice before leaving?")
-        save = choice.addButton("Save", QMessageBox.ButtonRole.AcceptRole)
-        choice.addButton("Discard", QMessageBox.ButtonRole.DestructiveRole)
-        choice.addButton("Cancel", QMessageBox.ButtonRole.RejectRole)
-        choice.exec()
-        clicked = choice.clickedButton()
-        if clicked is save:
-            return self._save_current()
-        return clicked is not None and clicked.text() == "Discard"
+            print("\n\n _confirm_pending_changes::self._dirty:", self._dirty)
+            return [True, QDialogButtonBox.StandardButton.Discard]
+        choice = QMessageBox.question(self, "Unsaved changes",
+            "Save changes to this invoice before leaving?",
+            QMessageBox.StandardButton.Save | QMessageBox.StandardButton.Discard | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel
+        )
+        print("\n\n\n _confirm_pending_changes::choice", choice == QMessageBox.StandardButton.Save.value, choice, QMessageBox.StandardButton.Save.value)
+        if choice == QMessageBox.StandardButton.Save.value:
+            return [self._save_current(), choice]
+        print("\n _confirm_pending_changes:: Save or Cancel!")
+        return [choice == QMessageBox.StandardButton.Discard.value, choice]
 
     def _save_current(self) -> bool:
         invoice = self._collect_invoice()
@@ -1729,7 +1729,7 @@ class MainWindow(QMainWindow):
 
     def _new_invoice(self) -> None:
         if hasattr(self, "pages") and self.pages.currentIndex() == 0:
-            if not self._confirm_pending_changes():
+            if not self._confirm_pending_changes()[0]:
                 return
         today = QDate.currentDate()
         due = today.addDays(30)
@@ -1789,9 +1789,17 @@ class MainWindow(QMainWindow):
         )
 
     def _move_invoice(self, offset: int) -> None:
-        if not self._confirm_pending_changes():
-            QMessageBox.critical(self, "_move_invoice", f"Fallo al mover el invoice ::{self._confirm_pending_changes()}")
+        p_chng = self._confirm_pending_changes()
+        print("\n\n\n _move_invoice::state", p_chng)
+        if not p_chng[0]:
+            if p_chng[1] == QDialogButtonBox.StandardButton.Cancel.value:
+                QMessageBox.critical(self, "_move_invoice", f"Fallo al mover el invoice ::{p_chng[0]}, {p_chng[1]}")
+                return
+            else:
+                pass ## QDialogButtonBox.StandardButton.Save
+        if p_chng[1] == QDialogButtonBox.StandardButton.Cancel.value:
             return
+        print("\n _move_invoice::SAVE", QDialogButtonBox.StandardButton.Save)
         invoices = self.database.list_invoices()
         ids = [invoice.id for invoice in invoices]
         if self.current_invoice.id not in ids:
