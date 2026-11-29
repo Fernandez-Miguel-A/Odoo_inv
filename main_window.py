@@ -211,6 +211,8 @@ class MainWindow(QMainWindow):
             }
             QPushButton#actionSaveButton:hover { 
                 background: #b6f2bf;
+                border-radius: 2px;
+                border-color: #4ff27d; 
             }
 
             QPushButton#actionButton {
@@ -578,7 +580,7 @@ class MainWindow(QMainWindow):
         self.breadcrumb = QLabel("Factura N°")
         self.breadcrumb.setObjectName("linkButton")
         heading.addWidget(self.breadcrumb)
-        heading.addWidget(QLabel("/"))
+        heading.addWidget(QLabel(":"))
         self.invoice_sequence = QLabel("")
         heading.addWidget(self.invoice_sequence)
         heading.addStretch(1)
@@ -1675,6 +1677,10 @@ class MainWindow(QMainWindow):
             else []
         )
         self.payments_button.setText(f"Payments\n{len(payments)}")
+        if len(payments):
+            self.payments_button.setStyleSheet("color: rgb(255, 255, 255); background-color: rgb(113, 75, 103);")
+        else:
+            self.payments_button.setStyleSheet("")
         self.payments_button.setEnabled(self.current_invoice.id is not None)
         if self.current_invoice.id in ids:
             index = ids.index(self.current_invoice.id)
