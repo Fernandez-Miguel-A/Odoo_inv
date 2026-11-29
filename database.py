@@ -379,6 +379,43 @@ class InvoiceDatabase:
             for row in rows
         ]
 
+    def undo_payment(self, payment_id: int) -> None:
+        with self._connection() as connection:
+            row = connection.execute(
+                "SELECT invoice_id FROM payments WHERE id = ?",
+                (payment_id,),
+            ).fetchone()
+            if row is None:
+                raise KeyError(f"Payment {payment_id} does not exist")
+            invoice_id = row["invoice_id"]
+
+        invoice = self.get_invoice(invoice_id)
+        with self._connection() as connection:
+            row = connection.execute(
+                """
+                SELECT p.amount, i.paid_amount, i.status
+                FROM payments p
+                JOIN invoices i ON i.id = p.invoice_id
+                WHERE p.id = ?
+                """,
+                (payment_id,),
+            ).fetchone()
+            if row is None:
+                raise KeyError(f"Payment {payment_id} does not exist")
+            paid_amount = round(row["paid_amount"] - row["amount"], 2)
+            if paid_amount < 0:
+                raise ValueError("Undoing this payment would make the paid amount negative.")
+            if row["status"] == "Draft":
+                status = "Draft"
+            else:
+                status = "Paid" if paid_amount >= invoice.total else "Posted"
+
+            connection.execute("DELETE FROM payments WHERE id = ?", (payment_id,))
+            connection.execute(
+                "UPDATE invoices SET paid_amount = ?, status = ? WHERE id = ?",
+                (paid_amount, status, invoice_id),
+            )
+
     def create_credit_note(self, invoice_id: int) -> Invoice:
         source = self.get_invoice(invoice_id)
         if source.status == "Draft":

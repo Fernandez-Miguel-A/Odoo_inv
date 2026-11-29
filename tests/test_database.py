@@ -77,6 +77,38 @@ class InvoiceDatabaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.database.record_payment(invoice.id, 1, "Cash")
 
+    def test_undo_payment_removes_payment_and_restores_invoice_balance(self) -> None:
+        invoice = self.database.list_invoices()[0]
+        self.database.record_payment(invoice.id, invoice.amount_due, "Bank", "full")
+        payment = self.database.list_payments(invoice.id)[0]
+        self.assertEqual(self.database.get_invoice(invoice.id).status, "Paid")
+
+        self.database.undo_payment(payment.id)
+
+        restored = self.database.get_invoice(invoice.id)
+        self.assertEqual(restored.status, "Posted")
+        self.assertEqual(restored.paid_amount, 0)
+        self.assertEqual(restored.amount_due, invoice.total)
+        self.assertEqual(self.database.list_payments(invoice.id), [])
+
+    def test_undo_payment_rejects_unknown_payment(self) -> None:
+        with self.assertRaises(KeyError):
+            self.database.undo_payment(999)
+
+    def test_undo_payment_only_removes_the_selected_payment_amount(self) -> None:
+        invoice = self.database.list_invoices()[0]
+        self.database.record_payment(invoice.id, 1000, "Bank", "first")
+        self.database.record_payment(invoice.id, 500, "Cash", "second")
+        first_payment, second_payment = self.database.list_payments(invoice.id)
+
+        self.database.undo_payment(first_payment.id)
+
+        updated_invoice = self.database.get_invoice(invoice.id)
+        remaining_payments = self.database.list_payments(invoice.id)
+        self.assertEqual(updated_invoice.paid_amount, 500)
+        self.assertEqual(updated_invoice.status, "Posted")
+        self.assertEqual([payment.id for payment in remaining_payments], [second_payment.id])
+
     def test_credit_note_has_negative_total_and_keeps_source_reference(self) -> None:
         source = self.database.list_invoices()[0]
 

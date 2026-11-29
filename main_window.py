@@ -2013,9 +2013,9 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(dialog)
         table = self._data_table(["Date", "Method", "Reference", "Amount"])
         table.setRowCount(len(payments))
-        print("_show_payments: ", payments)
         for row, payment in enumerate(payments):
             self._set_cell(table, row, 0, payment.payment_date)
+            table.item(row, 0).setData(Qt.ItemDataRole.UserRole, payment.id)
             self._set_cell(table, row, 1, payment.method)
             self._set_cell(table, row, 2, payment.reference)
             self._set_cell(
@@ -2025,12 +2025,57 @@ class MainWindow(QMainWindow):
                 money(payment.amount, self.current_invoice.currency),
             )
         layout.addWidget(table)
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
-        buttons.rejected.connect(dialog.reject)
-        buttons.accepted.connect(dialog.accept)
-        layout.addWidget(buttons)
+        footer = QHBoxLayout()
+        delete_button = QPushButton("Eliminar pago")
+        delete_button.setEnabled(False)
+        delete_button.clicked.connect(
+            lambda: self._delete_selected_payment(dialog, table, delete_button)
+        )
+        table.itemSelectionChanged.connect(
+            lambda: delete_button.setEnabled(bool(table.selectionModel().selectedRows()))
+        )
+        footer.addWidget(delete_button)
+        footer.addStretch(1)
+        close_button = QPushButton("Close")
+        close_button.clicked.connect(dialog.accept)
+        footer.addWidget(close_button)
+        layout.addLayout(footer)
         dialog.resize(620, 320)
         dialog.exec()
+
+    def _delete_selected_payment(self, dialog: QDialog, table: QTableWidget, delete_button: QPushButton) -> None:
+        selected_rows = table.selectionModel().selectedRows()
+        if not selected_rows:
+            return
+        payment_item = table.item(selected_rows[0].row(), 0)
+        if payment_item is None:
+            return
+        payment_id = payment_item.data(Qt.ItemDataRole.UserRole)
+        if not isinstance(payment_id, int):
+            return
+        answer = QMessageBox.question(
+            dialog,
+            "Eliminar pago",
+            "¿Querés eliminar este pago? Se actualizará el saldo de la factura.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            self.database.undo_payment(payment_id)
+        except (KeyError, ValueError, sqlite3.Error) as error:
+            QMessageBox.critical(dialog, "No se pudo eliminar el pago", str(error))
+            return
+
+        invoice_id = self.current_invoice.id
+        if invoice_id is None:
+            return
+        self._show_invoice(self.database.get_invoice(invoice_id))
+        self._refresh_pages()
+        self.statusBar().showMessage("Pago eliminado y saldo actualizado.", 4000)
+        delete_button.setEnabled(False)
+        dialog.accept()
 
     def _create_credit_note(self) -> None:
         if self.current_invoice.id is None:
