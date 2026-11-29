@@ -244,6 +244,27 @@ class MainWindow(QMainWindow):
                 background: #a58c9d;
                 border-color: #a58c9d;
             }
+
+            QPushButton#anotherprimaryButton:enabled {
+                color: #ffffff;
+                background: #714b67;
+                border-color: #714b67;
+                padding: 3px 10px;
+                font-size: 12px;
+                font-weight: 500;
+            }
+            QPushButton#anotherprimaryButton:hover { background: #5e3d55; }
+            QPushButton#anotherprimaryButton:disabled {
+                color: #343943;
+                background: #e9ebee;
+                border: 1px solid #dfe3e8;
+                border-radius: 4px;
+                
+                padding: 3px 10px;
+                font-size: 12px;
+                font-weight: 500;
+            }
+
             QPushButton#navButton {
                 background: transparent;
                 border: none;
@@ -585,6 +606,7 @@ class MainWindow(QMainWindow):
         heading.addWidget(self.invoice_sequence)
         heading.addStretch(1)
         self.payments_button = QPushButton("Payments\n0")
+        self.payments_button.setObjectName("anotherprimaryButton")
         self.payments_button.setFixedHeight(45)
         self.payments_button.clicked.connect(self._show_payments)
         heading.addWidget(self.payments_button)
@@ -615,7 +637,7 @@ class MainWindow(QMainWindow):
         self.print_send_button.clicked.connect(self._print_and_send)
         action_row.addWidget(self.print_send_button)
         self.pay_button = QPushButton("Pay")
-        self.pay_button.setObjectName("actionButton")
+        self.pay_button.setObjectName("primaryButton")
         self.pay_button.clicked.connect(self._pay_invoice)
         action_row.addWidget(self.pay_button)
         self.preview_button = QPushButton("Preview")
@@ -1659,6 +1681,7 @@ class MainWindow(QMainWindow):
         )
         self.status_badge.set_status(status)
         self.pay_button.setEnabled(status == "Posted" and self.current_invoice.amount_due > 0)
+
         self.credit_note_button.setEnabled(
             self.current_invoice.id is not None
             and status in ("Posted", "Paid")
@@ -1677,11 +1700,9 @@ class MainWindow(QMainWindow):
             else []
         )
         self.payments_button.setText(f"Payments\n{len(payments)}")
-        if len(payments):
-            self.payments_button.setStyleSheet("color: rgb(255, 255, 255); background-color: rgb(113, 75, 103);")
-        else:
-            self.payments_button.setStyleSheet("")
-        self.payments_button.setEnabled(self.current_invoice.id is not None)
+        self.payments_button.setEnabled(bool(len(payments)))
+
+        ## self.payments_button.setEnabled(self.current_invoice.id is not None) ## aqui
         if self.current_invoice.id in ids:
             index = ids.index(self.current_invoice.id)
             self.record_position.setText(f"{index + 1} / {len(ids)}")
