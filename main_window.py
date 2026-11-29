@@ -137,11 +137,10 @@ class MainWindow(QMainWindow):
             "Productos",
             "Facturación",
             "Dashboard",
-            "Customers",
+            "Clientes",
             "Proveedor",
             "Reportes",
             "Configuracion",
-##            "Proveedores",
         ]
         self.inventory_database = InventoryDatabase()
         self.setWindowTitle("App Facturación")
@@ -855,10 +854,10 @@ class MainWindow(QMainWindow):
 
     def _build_customers_page(self) -> None:
         page, layout = self._page_container(
-            "Customers", "Customers and billing details from your invoices."
+            "Clientes", "Datos de clientes y de facturación extraídos de tus facturas."
         )
         self.customers_table = self._data_table(
-            ["Customer", "Address", "Invoices", "Outstanding"]
+            ["Cliente", "Direccion", "Facturas", "Pendiente"]
         )
         layout.addWidget(self.customers_table, 1)
         self.customers_page = page
@@ -866,8 +865,8 @@ class MainWindow(QMainWindow):
 
     def _build_vendors_page(self) -> None:
         page, layout = self._page_container(
-            "Vendors",
-            "Maintain supplier contacts, tax details, payment terms and preferred currency.",
+            "Proveedores",
+            "Gestionar los contactos de los proveedores, los datos fiscales, las condiciones de pago y la moneda preferida.",
         )
 
         summary = QHBoxLayout()
@@ -1743,7 +1742,7 @@ class MainWindow(QMainWindow):
                 lines=[InvoiceLine()],
             )
         )
-        self._select_page("Invoicing")
+        self._select_page("Facturación")
 
     def _elim_invoice(self) -> None:
         invoice = self.current_invoice
