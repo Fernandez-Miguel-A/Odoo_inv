@@ -155,6 +155,7 @@ class ProductPage(QWidget):
         self.notify = notify
         self.current_id: int | None = None
         self._loading = False
+        self._onNewProduct = False
 
         root = QVBoxLayout(self)
         root.setContentsMargins(26, 22, 26, 26)
@@ -322,7 +323,8 @@ class ProductPage(QWidget):
 
     def refresh_table(self, select_id: int | None = None, showInformation=True) -> None:
         products = self.database.list_products(
-            self.search_input.text(), self.low_stock_checkbox.isChecked(), CI_AI=True
+            self.search_input.text(), self.low_stock_checkbox.isChecked(), 
+            CI_AI=True
         )
         self._loading = True
         self.table.setRowCount(len(products))
@@ -349,7 +351,10 @@ class ProductPage(QWidget):
             if item is not None:
                 product_id = item.data(Qt.ItemDataRole.UserRole)
                 if isinstance(product_id, int):
-                    self.load_product(product_id)
+                    if not self._onNewProduct:
+                        self.load_product(product_id)
+                    else:
+                        return
         elif not products:
             if showInformation:
                 QMessageBox.information(self,
@@ -358,11 +363,19 @@ class ProductPage(QWidget):
                     QMessageBox.StandardButton.Ok
                 )
                 ## self.new_product() ## aqui
+        self._onNewProduct = False ## aqui estoy ahora
 
     def _selection_changed(self) -> None:
         if self._loading:
             return
         items = self.table.selectedItems()
+        if self._onNewProduct:
+            QMessageBox.information(self,
+                    "Información",
+                    "¡Edición en progreso, guarde el registro de Producto o eliminelo para poder proseguir!",
+                    QMessageBox.StandardButton.Ok
+                )
+            return
         if items:
             item = self.table.item(items[0].row(), 0)
             if item is not None:
@@ -409,6 +422,8 @@ class ProductPage(QWidget):
             self.activity_list.addItem("Sin actividad registrada.")
 
     def new_product(self) -> None:
+        self._onNewProduct = True
+        self.delete_button.setText("Descartar")
         self.current_id = None
         self.product_heading.setText("Nuevo producto")
         for widget in (self.name_input, self.reference_input, self.category_input, self.barcode_input):
@@ -451,6 +466,8 @@ class ProductPage(QWidget):
             "purchase_enabled": int(self.purchase_enabled.isChecked()),
             "notes": self.notes_input.toPlainText().strip(),
         }
+        self._onNewProduct = False
+        self.delete_button.setText("Eliminar")
         try:
             self.current_id = self.database.save_product(values, self.current_id)
         except sqlite3.IntegrityError as error:
@@ -466,6 +483,25 @@ class ProductPage(QWidget):
         self.notify("Producto guardado.")
 
     def delete_product(self) -> None:
+        if self._onNewProduct:  ##  True : ¡item no Guardado!, se procede a CARGAR un Producto ya Existente. False : ¡Borrara un elemento ya cargado!
+            if self._loading:
+                return
+            items = self.table.selectedItems()
+
+            if not items:
+                items = [self.table.item(0, 0)]
+            if items:
+                item = self.table.item(items[0].row(), 0)
+
+            if item is not None:
+                product_id = item.data(Qt.ItemDataRole.UserRole)
+                if isinstance(product_id, int):
+                    self.load_product(product_id)
+                    self._onNewProduct = False
+                    self.delete_button.setText("Eliminar")
+                    return
+
+        self._onNewProduct = False
         if self.current_id is None:
             self.notify("Seleccioná un producto para eliminar.", error=True)
             return
