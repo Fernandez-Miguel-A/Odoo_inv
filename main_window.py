@@ -1385,7 +1385,7 @@ class MainWindow(QMainWindow):
         outstanding_card = QFrame()
         outstanding_card.setObjectName("pageCard")
         outstanding_layout = QVBoxLayout(outstanding_card)
-        outstanding_caption = QLabel("Outstanding")
+        outstanding_caption = QLabel("Pendientes")
         outstanding_caption.setObjectName("muted")
         self._dashboard_outstanding_label = QLabel(
             money(total_outstanding, selected_currency)
@@ -1417,10 +1417,10 @@ class MainWindow(QMainWindow):
         self.dashboard_layout.addWidget(currency_selector)
 ##
 
-        recent_label = QLabel("Recent Invoices")
+        recent_label = QLabel("Facturas Recientes")
         recent_label.setObjectName("sectionTitle")
         self.dashboard_layout.addWidget(recent_label)
-        table = self._data_table(["Number", "Customer", "Date", "Status", "Total"])
+        table = self._data_table(["Numero", "Cliente", "Fecha", "Estado", "Total"])
         table.setRowCount(len(invoices))
         for row, invoice in enumerate(invoices):
             self._set_cell(table, row, 0, invoice.number)
@@ -1431,9 +1431,7 @@ class MainWindow(QMainWindow):
         self.dashboard_layout.addWidget(table, 1)
 
     def _update_currency(self, currency: str) -> None:
-        self._dashboard_outstanding_label.setText(
-            money(self._dashboard_outstanding, currency)
-        )
+        self._dashboard_outstanding_label.setText( money(self._dashboard_outstanding, currency) )
 
     @staticmethod
     def _stat_card(label: str, value: str) -> QFrame:
