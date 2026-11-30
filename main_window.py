@@ -1381,6 +1381,7 @@ class MainWindow(QMainWindow):
         ## "Posted", str(sum(invoice.status in ("Posted", "Paid") for invoice in invoices))
         print(f"_refresh_dashboard:: {len(invoices)}\n\n")
         
+
         outstanding_card = QFrame()
         outstanding_card.setObjectName("pageCard")
         outstanding_layout = QVBoxLayout(outstanding_card)
@@ -1405,13 +1406,15 @@ class MainWindow(QMainWindow):
         self.dashboard_currency_combo.currentTextChanged.connect(self._update_currency)
         ##currency.currentText()
         ## currency_combo.setObjectName("sectionTitle")
-        currency_selector = QHBoxLayout()
-        label = QLabel("Actual_currency: ")
+        currency_selector = QWidget()
+        currency_selector_layout = QHBoxLayout(currency_selector)
+        currency_selector_layout.setContentsMargins(0, 0, 0, 0)
+        label = QLabel("Moneda Actual: ")
         label.setObjectName("sectionTitle")
-        currency_selector.addWidget(label)
-        currency_selector.addWidget(self.dashboard_currency_combo)
-        currency_selector.addStretch(1)
-        self.dashboard_layout.addLayout(currency_selector)
+        currency_selector_layout.addWidget(label)
+        currency_selector_layout.addWidget(self.dashboard_currency_combo)
+        currency_selector_layout.addStretch(1)
+        self.dashboard_layout.addWidget(currency_selector)
 ##
 
         recent_label = QLabel("Recent Invoices")
