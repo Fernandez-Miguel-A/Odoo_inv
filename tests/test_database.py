@@ -160,6 +160,44 @@ class InvoiceDatabaseTests(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.database.delete_invoice(999)
 
+    def test_draft_invoice_with_linked_invoice_cannot_be_deleted(self) -> None:
+        source = self.database.save_invoice(
+            Invoice(
+                customer="Source Customer",
+                invoice_date="2026-01-15",
+                due_date="2026-02-14",
+            )
+        )
+        linked = self.database.save_invoice(
+            Invoice(
+                customer="Source Customer",
+                invoice_date="2026-01-16",
+                due_date="2026-01-16",
+                is_credit_note=True,
+                source_invoice_id=source.id,
+            )
+        )
+
+        with self.assertRaisesRegex(ValueError, linked.number):
+            self.database.delete_invoice(source.id)
+
+        self.assertEqual(self.database.get_invoice(source.id).number, source.number)
+        self.assertEqual(
+            self.database.get_invoice(linked.id).source_invoice_id,
+            source.id,
+        )
+
+    def test_draft_invoice_with_payments_cannot_be_deleted(self) -> None:
+        invoice = self.database.list_invoices()[0]
+        self.database.record_payment(invoice.id, 100, "Bank")
+        self.database.reset_to_draft(invoice.id)
+
+        with self.assertRaisesRegex(ValueError, r"pago\(s\) asociado\(s\)"):
+            self.database.delete_invoice(invoice.id)
+
+        self.assertEqual(self.database.get_invoice(invoice.id).paid_amount, 100)
+        self.assertEqual(len(self.database.list_payments(invoice.id)), 1)
+
     def test_vendor_details_round_trip_and_archive_filter(self) -> None:
         vendor = Vendor(
             name="Northwind Supplies",

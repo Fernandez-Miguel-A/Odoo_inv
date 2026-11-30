@@ -263,9 +263,7 @@ class InvoiceDatabase:
         ]
 
     @staticmethod
-    def _invoice_from_rows(
-        row: sqlite3.Row, lines: list[sqlite3.Row]
-    ) -> Invoice:
+    def _invoice_from_rows(row: sqlite3.Row, lines: list[sqlite3.Row]) -> Invoice:
         return Invoice(
             id=row["id"],
             number=row["number"],
@@ -316,12 +314,44 @@ class InvoiceDatabase:
     def delete_invoice(self, invoice_id: int) -> None:
         with self._connection() as connection:
             row = connection.execute(
-                "SELECT status FROM invoices WHERE id = ?", (invoice_id,)
+                "SELECT number, status FROM invoices WHERE id = ?", (invoice_id,)
             ).fetchone()
             if row is None:
                 raise KeyError(f"Invoice {invoice_id} does not exist")
             if row["status"] != "Draft":
                 raise ValueError("Only draft invoices can be deleted.")
+
+            linked_invoices = connection.execute(
+                """
+                SELECT number FROM invoices
+                WHERE source_invoice_id = ? AND id != ?
+                ORDER BY number
+                """,
+                (invoice_id, invoice_id),
+            ).fetchall()
+            payment_count = connection.execute(
+                "SELECT COUNT(*) FROM payments WHERE invoice_id = ?",
+                (invoice_id,),
+            ).fetchone()[0]
+            reasons: list[str] = []
+            if linked_invoices:
+                numbers = ", ".join(item["number"] for item in linked_invoices)
+                reasons.append(f"es documento de origen de: {numbers}")
+            if payment_count:
+                reasons.append(f"tiene {payment_count} pago(s) asociado(s)")
+            if reasons:
+                raise ValueError(
+                    f"No se puede eliminar {row['number']} porque {' y '.join(reasons)}. "
+                    "Revisá los documentos vinculados antes de volver a intentarlo."
+                )
+
+            connection.execute(
+                """
+                UPDATE invoices SET source_invoice_id = NULL
+                WHERE id = ? AND source_invoice_id = ?
+                """,
+                (invoice_id, invoice_id),
+            )
             connection.execute("DELETE FROM invoices WHERE id = ?", (invoice_id,))
 
     def record_payment(
