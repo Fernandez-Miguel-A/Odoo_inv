@@ -1820,18 +1820,46 @@ class MainWindow(QMainWindow):
                 f"¿Eliminar permanentemente la factura {invoice.number}? "
                 "Esta acción no se puede deshacer."
             )
+
+        linked_invoices: list[tuple[int, str]] = []
+        if invoice.id is not None:
+            try:
+                linked_invoices = self.database.list_linked_invoices(invoice.id)
+            except (sqlite3.Error, KeyError) as error:
+                QMessageBox.critical(
+                    self, "No se pudieron consultar los documentos vinculados", str(error)
+                )
+                return
+
+        if linked_invoices:
+            linked_numbers = "\n".join(f"- {number}" for _, number in linked_invoices)
+            title = "Desvincular documentos y eliminar factura"
+            message = (
+                f"Se DESVINCULARÁN explícitamente estos documentos de "
+                f"{invoice.number}:\n\n{linked_numbers}\n\n"
+                "Los documentos se conservarán y su referencia textual no cambiará. "
+                "Después se eliminará la factura de origen. Esta acción no se puede "
+                "deshacer. ¿Querés continuar?"
+            )
         answer = QMessageBox.question(
             self,
             title,
             message,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
         )
         if answer != QMessageBox.StandardButton.Yes:
             return
 
         if invoice.id is not None:
             try:
-                self.database.delete_invoice(invoice.id)
+                if linked_invoices:
+                    self.database.delete_invoice_and_unlink(
+                        invoice.id,
+                        {linked_id for linked_id, _ in linked_invoices},
+                    )
+                else:
+                    self.database.delete_invoice(invoice.id)
             except (ValueError, sqlite3.Error, KeyError) as error:
                 QMessageBox.critical(self, "No se pudo eliminar la factura", str(error))
                 return

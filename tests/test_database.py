@@ -187,6 +187,62 @@ class InvoiceDatabaseTests(unittest.TestCase):
             source.id,
         )
 
+    def test_explicit_delete_unlinks_and_preserves_linked_invoice(self) -> None:
+        source = self.database.save_invoice(
+            Invoice(
+                customer="Source Customer",
+                invoice_date="2026-01-15",
+                due_date="2026-02-14",
+            )
+        )
+        linked = self.database.save_invoice(
+            Invoice(
+                customer="Source Customer",
+                invoice_date="2026-01-16",
+                due_date="2026-01-16",
+                status="Posted",
+                is_credit_note=True,
+                reference=source.number,
+                source_invoice_id=source.id,
+            )
+        )
+
+        linked_invoices = self.database.list_linked_invoices(source.id)
+        self.database.delete_invoice_and_unlink(
+            source.id,
+            {linked_id for linked_id, _ in linked_invoices},
+        )
+
+        with self.assertRaises(KeyError):
+            self.database.get_invoice(source.id)
+        preserved_linked = self.database.get_invoice(linked.id)
+        self.assertEqual(preserved_linked.status, "Posted")
+        self.assertIsNone(preserved_linked.source_invoice_id)
+        self.assertEqual(preserved_linked.reference, source.number)
+
+    def test_explicit_delete_rejects_changed_linked_documents(self) -> None:
+        source = self.database.save_invoice(
+            Invoice(
+                customer="Source Customer",
+                invoice_date="2026-01-15",
+                due_date="2026-02-14",
+            )
+        )
+        linked = self.database.save_invoice(
+            Invoice(
+                customer="Source Customer",
+                invoice_date="2026-01-16",
+                due_date="2026-01-16",
+                is_credit_note=True,
+                source_invoice_id=source.id,
+            )
+        )
+
+        with self.assertRaisesRegex(ValueError, "cambiaron"):
+            self.database.delete_invoice_and_unlink(source.id, set())
+
+        self.assertEqual(self.database.get_invoice(linked.id).source_invoice_id, source.id)
+
     def test_draft_invoice_with_payments_cannot_be_deleted(self) -> None:
         invoice = self.database.list_invoices()[0]
         self.database.record_payment(invoice.id, 100, "Bank")

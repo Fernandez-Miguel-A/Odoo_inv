@@ -312,6 +312,35 @@ class InvoiceDatabase:
                 raise ValueError("Only posted, unpaid invoices can be reset to draft.")
 
     def delete_invoice(self, invoice_id: int) -> None:
+        self._delete_invoice(invoice_id, unlink_linked=False)
+
+    def list_linked_invoices(self, invoice_id: int) -> list[tuple[int, str]]:
+        with self._connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT id, number FROM invoices
+                WHERE source_invoice_id = ? AND id != ?
+                ORDER BY number
+                """,
+                (invoice_id, invoice_id),
+            ).fetchall()
+        return [(row["id"], row["number"]) for row in rows]
+
+    def delete_invoice_and_unlink(
+        self, invoice_id: int, expected_linked_ids: set[int]
+    ) -> None:
+        self._delete_invoice(
+            invoice_id,
+            unlink_linked=True,
+            expected_linked_ids=expected_linked_ids,
+        )
+
+    def _delete_invoice(
+        self,
+        invoice_id: int,
+        unlink_linked: bool,
+        expected_linked_ids: set[int] | None = None,
+    ) -> None:
         with self._connection() as connection:
             row = connection.execute(
                 "SELECT number, status FROM invoices WHERE id = ?", (invoice_id,)
@@ -323,18 +352,28 @@ class InvoiceDatabase:
 
             linked_invoices = connection.execute(
                 """
-                SELECT number FROM invoices
+                SELECT id, number FROM invoices
                 WHERE source_invoice_id = ? AND id != ?
                 ORDER BY number
                 """,
                 (invoice_id, invoice_id),
             ).fetchall()
+            linked_ids = {item["id"] for item in linked_invoices}
+            if (
+                expected_linked_ids is not None
+                and linked_ids != expected_linked_ids
+            ):
+                raise ValueError(
+                    "Los documentos vinculados cambiaron desde la confirmación. "
+                    "Revisalos y volvé a intentar."
+                )
+
             payment_count = connection.execute(
                 "SELECT COUNT(*) FROM payments WHERE invoice_id = ?",
                 (invoice_id,),
             ).fetchone()[0]
             reasons: list[str] = []
-            if linked_invoices:
+            if linked_invoices and not unlink_linked:
                 numbers = ", ".join(item["number"] for item in linked_invoices)
                 reasons.append(f"es documento de origen de: {numbers}")
             if payment_count:
@@ -345,6 +384,14 @@ class InvoiceDatabase:
                     "Revisá los documentos vinculados antes de volver a intentarlo."
                 )
 
+            if unlink_linked:
+                connection.execute(
+                    """
+                    UPDATE invoices SET source_invoice_id = NULL
+                    WHERE source_invoice_id = ? AND id != ?
+                    """,
+                    (invoice_id, invoice_id),
+                )
             connection.execute(
                 """
                 UPDATE invoices SET source_invoice_id = NULL
