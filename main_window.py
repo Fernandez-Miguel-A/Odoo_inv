@@ -1317,7 +1317,7 @@ class MainWindow(QMainWindow):
             "Archived suppliers remain available in the archived filter.",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
-        if answer != QMessageBox.StandardButton.Yes:
+        if answer != QMessageBox.StandardButton.Yes.value:
             return
         try:
             self.database.set_vendor_archived(vendor.id, vendor.is_active)
@@ -1337,7 +1337,7 @@ class MainWindow(QMainWindow):
             f"¿Eliminar permanentemente a {vendor.name}?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
-        if answer != QMessageBox.StandardButton.Yes:
+        if answer != QMessageBox.StandardButton.Yes.value:
             return
         try:
             self.database.delete_vendor(vendor.id)
@@ -1848,7 +1848,8 @@ class MainWindow(QMainWindow):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
-        if answer != QMessageBox.StandardButton.Yes:
+        print("\n\n\n answer:", answer, invoice.id)
+        if answer != QMessageBox.StandardButton.Yes.value:
             return
 
         if invoice.id is not None:
@@ -2124,7 +2125,7 @@ class MainWindow(QMainWindow):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
-        if answer != QMessageBox.StandardButton.Yes:
+        if answer != QMessageBox.StandardButton.Yes.value:
             return
         try:
             self.database.undo_payment(payment_id)
@@ -2170,7 +2171,7 @@ class MainWindow(QMainWindow):
             "Reset this posted invoice to draft?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
-        if answer != QMessageBox.StandardButton.Yes:
+        if answer != QMessageBox.StandardButton.Yes.value:
             return
         try:
             self.database.reset_to_draft(self.current_invoice.id)

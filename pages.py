@@ -512,7 +512,7 @@ class ProductPage(QWidget):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
-        if answer != QMessageBox.StandardButton.Yes:
+        if answer != QMessageBox.StandardButton.Yes.value:
             return
         try:
             self.database.delete_product(self.current_id)
