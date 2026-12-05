@@ -57,7 +57,7 @@ class InvoiceStatusIndicator(QWidget):
     def __init__(self) -> None:
         super().__init__()
         self._status = "Draft"
-        self.setFixedSize(126, 30)
+        self.setFixedSize(142, 30)
         self.setAccessibleName("Invoice status")
 
     def set_status(self, status: str) -> None:
@@ -71,10 +71,11 @@ class InvoiceStatusIndicator(QWidget):
 
         width = float(self.width()) - 1
         height = float(self.height()) - 1
-        split = 53.0
         tip = 10.0
+        gap = 10.0
+        split = int(self.width()/2-gap) ## else 53
         midpoint = height / 2
-        active = QColor("#62b9b3")
+        active = QColor("#62b9b3") ## "#62b9b3" if def else "#017E84"
         inactive_border = QColor("#dfe3e8")
         inactive_fill = QColor("#e9ebee")
         active_fill = QColor("#749eff")
@@ -88,11 +89,11 @@ class InvoiceStatusIndicator(QWidget):
         draft_path.closeSubpath()
 
         current_path = QPainterPath()
-        current_path.moveTo(split, 0.5)
+        current_path.moveTo(split + gap, 0.5)
         current_path.lineTo(width, 0.5)
         current_path.lineTo(width, height + 0.5)
-        current_path.lineTo(split, height + 0.5)
-        current_path.lineTo(split + tip, midpoint)
+        current_path.lineTo(split + gap, height + 0.5)
+        current_path.lineTo(split + tip + gap, midpoint)
         current_path.closeSubpath()
 
         draft_active = self._status == "Draft"
@@ -119,7 +120,12 @@ class InvoiceStatusIndicator(QWidget):
         current_status = self._status if self._status != "Draft" else "Posted"
         painter.setPen(QColor("#68707b" if draft_active else "#333943"))
         painter.drawText(
-            QRectF(split + tip, 0, width - split - tip, height),
+            QRectF(
+                split + tip + gap,
+                0,
+                width - split - tip - gap,
+                height,
+            ),
             Qt.AlignmentFlag.AlignCenter,
             current_status,
         )
