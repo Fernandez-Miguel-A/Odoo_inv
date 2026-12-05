@@ -346,27 +346,28 @@ class MainWindow(QMainWindow):
             }
 
 /* ---------- QDateEdit ---------- */
-            QDateEdit {
+            QDateEdit#WEstilizados, QComboBox#WEstilizados {
                 background: #ffffff;
-                border: 1px solid #cfd4dc;
-                border-radius: 3px;
                 border: none;
-                border-bottom: 1px solid #cfd4dc;  /* #36a28e #1d574d #212529*/
+                border-bottom: 1px solid #cfd4dc;  /* #36a28e #1d574d #212529 */
                 padding: 3px;
                 selection-background-color: #cfd4dc; /* Modificar aqui. #168a75 #1d574d #017E84 */
+                selection-color: #212529;
             }
-            QDateEdit:focus {
-                border-bottom: 1px solid #36a28e;  /* #36a28e #1d574d #212529*/
+
+            QDateEdit#WEstilizados:focus, QComboBox#WEstilizados:focus {
+                border-bottom: 1px solid #36a28e;
             }
-            
-            QDateEdit::drop-down {
+
+            QDateEdit#WEstilizados::drop-down, QComboBox#WEstilizados::drop-down {
                 subcontrol-origin: padding;
                 subcontrol-position: center right;
                 width: 20px;
                 border: none;
                 background: transparent;
             }
-            QDateEdit::down-arrow {
+
+            QDateEdit#WEstilizados::down-arrow, QComboBox#WEstilizados::down-arrow {
                 image: url($arrow);
                 width: 8px;
                 height: 4px;
@@ -841,6 +842,7 @@ class MainWindow(QMainWindow):
         self.terms_combo = QComboBox()
         self.terms_combo.addItems(["Immediate", "15 Days", "30 Days", "45 Days"])
         self.terms_combo.setCurrentText("30 Days")
+        self.terms_combo.setObjectName("WEstilizados")
         self.terms_combo.currentTextChanged.connect(self._payment_terms_changed)
         details.addWidget(self.terms_combo, 1, 3)
 
@@ -862,7 +864,8 @@ class MainWindow(QMainWindow):
         currency_label.setObjectName("muted")
         details.addWidget(currency_label, 3, 2)
         self.currency_combo = QComboBox()
-        self.currency_combo.addItems(["EUR", "USD", "GBP", "ARGs"])
+        self.currency_combo.setObjectName("WEstilizados")
+        self.currency_combo.addItems(list(CURRENCY_SYMBOLS))
         self.currency_combo.currentTextChanged.connect(self._mark_dirty)
         details.addWidget(self.currency_combo, 3, 3)
         card_layout.addLayout(details)
@@ -893,6 +896,7 @@ class MainWindow(QMainWindow):
         editor = QDateEdit()
         editor.setCalendarPopup(True)
         editor.setDisplayFormat("d/M/yyyy")
+        editor.setObjectName("WEstilizados")
         return editor
 
     def _build_lines_tab(self) -> QWidget:
@@ -1365,8 +1369,10 @@ class MainWindow(QMainWindow):
         address.setMaximumHeight(82)
         payment_terms = QComboBox()
         payment_terms.addItems(["Immediate", "15 Days", "30 Days", "45 Days"])
+        payment_terms.setObjectName("WEstilizados")
         currency = QComboBox()
         currency.addItems(list(CURRENCY_SYMBOLS))
+        currency.setObjectName("WEstilizados")
         notes = QTextEdit(vendor.notes if vendor is not None else "")
         notes.setPlaceholderText("Internal notes, delivery preferences or reminders")
         notes.setMaximumHeight(90)
