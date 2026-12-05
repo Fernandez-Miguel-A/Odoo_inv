@@ -4,6 +4,9 @@ import copy
 import html
 import sqlite3
 from collections import defaultdict
+from string import Template
+import os, sys
+import tempfile
 
 from PySide6.QtCore import QDate, Qt, QSize, QRectF
 from PySide6.QtGui import (
@@ -40,6 +43,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from PySide6.QtGui import QPixmap
 
 if __package__:
     from .database import InvoiceDatabase
@@ -51,6 +55,44 @@ else:
 from main_definitions import *
 from database_v1 import Database as InventoryDatabase
 from pages import DashboardPage, ProductPage
+
+
+
+# ---------------------------------------------------------------------------
+# Paleta extraída de la imagen de referencia (valores medidos píxel a píxel)
+# ---------------------------------------------------------------------------
+COLOR_BACKGROUND = "#ffffff"   # fondo general
+COLOR_LABEL = "#6b7280"        # etiquetas ("Invoice Date", "Payment terms", ...)
+COLOR_VALUE = "#017e84"        # texto de los valores (teal)
+COLOR_UNDERLINE = "#ced4da"    # línea inferior en reposo
+COLOR_UNDERLINE_FOCUS = "#017e84"  # línea inferior con foco (campo activo)
+COLOR_ARROW = "#60aeb2"        # flecha del desplegable
+COLOR_PANEL = "#f9fafb"        # gris muy claro (barra superior de la referencia)
+COLOR_PANEL_BORDER = "#d8dadd" # borde de esa barra
+COLOR_SELECTION = "#d9eced"    # selección / hover (derivado del teal, no está en la imagen)
+
+FONT_FAMILY = '"Segoe UI", "Open Sans", "Helvetica Neue", Arial, sans-serif'
+FONT_SIZE_PX = 13
+
+FIELD_HEIGHT = 34              # separación entre líneas en la referencia: 34 px
+LABEL_WIDTH = 100
+
+def make_arrow_icon() -> str:
+    """Genera la flechita (8x4 px, escalonada como en la referencia) y devuelve su ruta."""
+    pm = QPixmap(8, 4)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(COLOR_ARROW))
+    # filas de 8, 6, 4 y 2 px de ancho, igual que en la imagen
+    for row, (x, w) in enumerate([(0, 8), (1, 6), (2, 4), (3, 2)]):
+        p.drawRect(x, row, w, 1)
+    p.end()
+
+    path = os.path.join(tempfile.gettempdir(), "invoice_form_arrow.png")
+    pm.save(path, "PNG")
+    return path.replace("\\", "/")
+
 
 
 class InvoiceStatusIndicator(QWidget):
@@ -152,7 +194,20 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("App Facturación")
         self.resize(1240, 850)
         self.setMinimumSize(980, 680)
-        self.setStyleSheet(self._style_sheet())
+        self.setStyleSheet(self._style_sheet().substitute(
+                                background=COLOR_BACKGROUND,
+                                font_family=FONT_FAMILY,
+                                font_size=FONT_SIZE_PX,
+                                label=COLOR_LABEL,
+                                value=COLOR_VALUE,
+                                underline=COLOR_UNDERLINE,
+                                underline_focus=COLOR_UNDERLINE_FOCUS,
+                                selection=COLOR_SELECTION,
+                                panel=COLOR_PANEL,
+                                panel_border=COLOR_PANEL_BORDER,
+                                arrow=make_arrow_icon(),
+                                )
+        )
         self._build_ui()
         self._refresh_pages()
         invoices = self.database.list_invoices()
@@ -162,8 +217,8 @@ class MainWindow(QMainWindow):
             self._new_invoice()
 
     @staticmethod
-    def _style_sheet() -> str:
-        return """
+    def _style_sheet() -> Template:
+        return Template("""
             QWidget {
                 color: #242a35;
                 font-family: "Segoe UI", Arial, sans-serif;
@@ -289,12 +344,70 @@ class MainWindow(QMainWindow):
                 padding: 3px 0;
                 text-align: left;
             }
-            QLineEdit, QDateEdit, QComboBox, QTextEdit, QDoubleSpinBox {
+
+/* ---------- QDateEdit ---------- */
+            QDateEdit {
+                background: #ffffff;
+                border: 1px solid #cfd4dc;
+                border-radius: 3px;
+                border: none;
+                border-bottom: 1px solid #cfd4dc;  /* #36a28e #1d574d #212529*/
+                padding: 3px;
+                selection-background-color: #cfd4dc; /* Modificar aqui. #168a75 #1d574d #017E84 */
+            }
+            QDateEdit:focus {
+                border-bottom: 1px solid #36a28e;  /* #36a28e #1d574d #212529*/
+            }
+            
+            QDateEdit::drop-down {
+                subcontrol-origin: padding;
+                subcontrol-position: center right;
+                width: 20px;
+                border: none;
+                background: transparent;
+            }
+            QDateEdit::down-arrow {
+                image: url($arrow);
+                width: 8px;
+                height: 4px;
+            }
+/* QDateEdit:end */
+
+/* ---------- Calendario del QDateEdit ---------- */
+            QCalendarWidget QWidget {
+                background: $background;
+                color: $label;
+            }
+            QCalendarWidget QWidget#qt_calendar_navigationbar {
+                background: $panel;
+                border-bottom: 1px solid $panel_border;
+            }
+            QCalendarWidget QToolButton {
+                color: $value;
+                background: transparent;
+                border: none;
+                padding: 4px 8px;
+            }
+            QCalendarWidget QToolButton:hover {
+                background: $selection;
+            }
+            QCalendarWidget QAbstractItemView:enabled {
+                color: $label;
+                selection-background-color: $value;
+                selection-color: #ffffff;
+                outline: none;
+            }
+            QCalendarWidget QAbstractItemView:disabled {
+                color: $underline;
+            }
+/* QCalendarWidget:end */
+
+            QLineEdit, QComboBox, QTextEdit, QDoubleSpinBox {
                 background: #ffffff;
                 border: 1px solid #cfd4dc;
                 border-radius: 3px;
                 padding: 3px;
-                selection-background-color: #714b67;
+                selection-background-color: #714b67; /* Modificar aqui */
             }
             QLineEdit:read-only, QTextEdit:read-only, QDoubleSpinBox:disabled {
                 color: #59616c;
@@ -404,7 +517,7 @@ class MainWindow(QMainWindow):
                 background: #ffffff;
                 border: 1px solid #dce3e6;
                 border-radius: 5px;
-                selection-background-color: #168a75;
+                selection-background-color: #168a75;    /* Tomo este color como referencia */
                 padding: 3px 9px;
             }
             QWidget#inventoryProductos QLineEdit:focus,
@@ -546,7 +659,7 @@ class MainWindow(QMainWindow):
                 color: #1d574d;
                 background: #e3f2ee;
             }
-        """
+        """)
 
     def _build_ui(self) -> None:
         root = QWidget()
